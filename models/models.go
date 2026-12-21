@@ -1,6 +1,9 @@
 package models
 
-import "context"
+import (
+	"context"
+	"sync"
+)
 
 type SystemStat struct {
 	Name  string
@@ -11,3 +14,9 @@ type Monitor interface {
 	Name() string
 	Check(ctx context.Context) string
 }
+
+var (
+	StatMutex sync.Mutex
+
+	Stats = map[string]SystemStat{}
+)
