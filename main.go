@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"namntt/system-server-manage-go/models"
+	"namntt/system-server-manage-go/monitors"
 	"namntt/system-server-manage-go/processor"
 )
 
@@ -16,10 +17,17 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
+	monitorList := []models.Monitor{
+		&monitors.CPUMonitor{},
+		&monitors.MemMonitor{},
+	}
+
 	statCh := make(chan models.SystemStat)
 
-	wg.Add(1)
-	go processor.RunMonitor(ctx, &wg, statCh)
+	for _, m := range monitorList {
+		wg.Add(1)
+		go processor.RunMonitor(ctx, &wg, statCh, m)
+	}
 
 	go func() {
 		for stat := range statCh {

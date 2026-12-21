@@ -18,7 +18,7 @@ func (m *MemMonitor) Check(ctx context.Context) string {
 	if err != nil {
 		return "N/A"
 	}
-	fmt.Printf("%+v", vmStat)
+	fmt.Printf("%.2f%%", vmStat)
 
 	return ""
 }
