@@ -44,18 +44,18 @@ func main() {
 		for range ticker.C {
 			fmt.Println("=== System status ===")
 			for _, stat := range models.Stats {
-				// models.StatMutex.Lock()
+				models.StatMutex.Lock()
 				fmt.Printf("[%s] %s\n", stat.Name, stat.Value)
-				// models.StatMutex.Unlock()
+				models.StatMutex.Unlock()
 			}
 		}
 
 	}()
 
-	time.Sleep(60 * time.Second)
+	time.Sleep(20 * time.Second)
 
-	wg.Wait()
 	cancel()
+	wg.Wait()
 	close(statCh)
 	ticker.Stop()
 }
