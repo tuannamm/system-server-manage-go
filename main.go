@@ -40,6 +40,7 @@ func main() {
 	}()
 
 	ticker := time.NewTicker(3 * time.Second)
+
 	go func() {
 		for range ticker.C {
 			fmt.Println("=== System status ===")
@@ -48,8 +49,9 @@ func main() {
 				fmt.Printf("[%s] %s\n", stat.Name, stat.Value)
 				models.StatMutex.Unlock()
 			}
-		}
+			processor.GetTopProcesses(ctx)
 
+		}
 	}()
 
 	time.Sleep(20 * time.Second)
