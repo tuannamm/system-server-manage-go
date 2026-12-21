@@ -6,10 +6,11 @@ import (
 	"sync"
 	"time"
 
+	"namntt/system-server-manage-go/models"
 	"namntt/system-server-manage-go/monitors"
 )
 
-func RunMonitor(ctx context.Context, wg *sync.WaitGroup) {
+func RunMonitor(ctx context.Context, wg *sync.WaitGroup, statCh chan<- models.SystemStat) {
 	defer wg.Done()
 
 	ticker := time.NewTicker(3 * time.Second)
@@ -27,6 +28,11 @@ func RunMonitor(ctx context.Context, wg *sync.WaitGroup) {
 			mem := monitors.MemMonitor{}
 			memPercent := mem.Check(ctx)
 			fmt.Printf("%s : %s\n", mem.Name(), memPercent)
+
+			statCh <- models.SystemStat{
+				Name:  cpu.Name(),
+				Value: cpu.Check(ctx),
+			}
 
 		}
 
