@@ -20,6 +20,8 @@ func main() {
 	monitorList := []models.Monitor{
 		&monitors.CPUMonitor{},
 		&monitors.MemMonitor{},
+		&monitors.NetMonitor{},
+		&monitors.DiskMonitor{},
 	}
 
 	statCh := make(chan models.SystemStat)
@@ -39,4 +41,5 @@ func main() {
 
 	wg.Wait()
 	cancel()
+	close(statCh)
 }
