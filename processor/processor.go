@@ -20,9 +20,14 @@ func RunMonitor(ctx context.Context, wg *sync.WaitGroup) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			monitor := monitors.CPUMonitor{}
-			cpuPercent := monitor.Check(ctx)
-			fmt.Println(cpuPercent)
+			cpu := monitors.CPUMonitor{}
+			cpuPercent := cpu.Check(ctx)
+			fmt.Printf("%s : %s\n", cpu.Name(), cpuPercent)
+
+			mem := monitors.MemMonitor{}
+			memPercent := mem.Check(ctx)
+			fmt.Printf("%s : %s\n", mem.Name(), memPercent)
+
 		}
 
 	}
