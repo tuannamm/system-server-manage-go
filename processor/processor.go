@@ -3,6 +3,7 @@ package processor
 import (
 	"context"
 	"fmt"
+	"sort"
 	"sync"
 	"time"
 
@@ -34,6 +35,7 @@ func RunMonitor(ctx context.Context, wg *sync.WaitGroup, statCh chan<- models.Sy
 }
 
 func GetTopProcesses(ctx context.Context) string {
+	var output string
 	vmStat, err := mem.VirtualMemoryWithContext(ctx)
 	processes, err := process.ProcessesWithContext(ctx)
 	if err != nil && len(processes) == 0 {
@@ -44,6 +46,9 @@ func GetTopProcesses(ctx context.Context) string {
 
 	var mu sync.Mutex
 	var wg sync.WaitGroup
+	var cpuList, memList []models.ProcStat
+
+	procChan := make(chan models.ProcStat, len(processes))
 
 	for _, p := range processes {
 		wg.Add(1)
@@ -82,7 +87,6 @@ func GetTopProcesses(ctx context.Context) string {
 
 				if cpuPercent > 5 || ramPercent > 5 {
 					mu.Lock()
-					fmt.Println("-=-=-=-=-=-=-=-")
 
 					procStat := models.ProcStat{
 						PID:         proc.Pid,
@@ -93,6 +97,8 @@ func GetTopProcesses(ctx context.Context) string {
 						RunningTime: runningTime,
 					}
 
+					procChan <- procStat
+
 					fmt.Printf("%+v\n", procStat)
 					mu.Unlock()
 				}
@@ -102,6 +108,52 @@ func GetTopProcesses(ctx context.Context) string {
 
 	}
 
-	wg.Wait()
-	return ""
+	go func() {
+		wg.Wait()
+		close(procChan)
+	}()
+
+	for stat := range procChan {
+		if stat.CPU > 5 {
+			cpuList = append(cpuList, stat)
+		}
+
+		if stat.RamPercent > 5 {
+			memList = append(memList, stat)
+		}
+	}
+
+	sort.Slice(cpuList, func(i, j int) bool {
+		return cpuList[i].CPU > cpuList[j].CPU
+	})
+
+	sort.Slice(memList, func(i, j int) bool {
+		return memList[i].CPU > memList[j].CPU
+	})
+
+	output += "== Top 5 CPU consuming processes =="
+	for i := 0; i < len(cpuList) && i < 5; i++ {
+		output += fmt.Sprintf("[%d] %s - CPU: %.2f%% - RAM: %.2f MB (%.2f%%) - Running: %s \n",
+			cpuList[i].PID,
+			cpuList[i].Name,
+			cpuList[i].CPU,
+			float64(cpuList[i].Memory)/1024.0/1024.0,
+			cpuList[i].RamPercent,
+			cpuList[i].RunningTime,
+		)
+	}
+
+	output += "== Top 5 RAM consuming processes =="
+	for i := 0; i < len(memList) && i < 5; i++ {
+		output += fmt.Sprintf("[%d] %s - CPU: %.2f%% - RAM: %.2f MB (%.2f%%) - Running: %s \n",
+			memList[i].PID,
+			memList[i].Name,
+			memList[i].CPU,
+			float64(memList[i].Memory)/1024.0/1024.0,
+			memList[i].RamPercent,
+			memList[i].RunningTime,
+		)
+	}
+
+	return output
 }
